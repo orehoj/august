@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kasino i lommen</title>
+<meta name="claude:search" content="Kasino i lommen: en animeret simulering af fem spillere, der hver starter med 10.000 kr og satser 100 kr pr. spil – på blackjack, roulette, spillemaskiner, sportsbetting og lootboxes – side om side, indtil pengene er væk. En fælles tæller viser antal spil, fem store bjælker viser pengene, der er tilbage, og en graf viser udviklingen. Grønt spillebord-look med farvede linjer for hvert spil.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sober, journalistic, the money drains in front of you.
+   IDEA: the green felt of a casino table, each bar is one player's wallet.
+   PICTURE: three wallet bars racing to zero + live line chart of the balances.
+   COLOUR and TYPE: felt green field, white/red/gold chips; Barlow Condensed numbers + Barlow text.
+   LAYOUT: one green band with counter, bars and chart; stats and assumptions below on plain ground. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#08130e);--ink:light-dark(#10231a,#e6eee8);--mut:light-dark(#4b5f55,#9fb3a8);--line:light-dark(#dbe4de,#1f3429);--felt:light-dark(#0f5a37,#0d3f28);--felt2:light-dark(#0a4529,#092f1d);--bj:#ffffff;--ro:#ff6a5f;--sl:#ffc83d;--sp:#7cc8ff;--lb:#d59bff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.num{font-family:"Barlow Condensed",Barlow,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0!important;padding:3px 0!important;padding-inline-start:9em!important;text-align:start!important}.stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.stage{background:radial-gradient(120% 90% at 50% 0%,var(--felt),var(--felt2));color:#fff}
+.stage h1{font:800 clamp(32px,5vw,52px)/1.05 "Barlow Condensed",sans-serif;margin:0 0 6px;text-wrap:balance}
+.stage .h2{font:700 clamp(22px,3vw,30px)/1.15 "Barlow Condensed",sans-serif;margin:0 0 10px;color:#ffd76a;text-wrap:balance}
+.sub{margin:0 0 22px;color:#cfe3d7;max-width:66ch}
+.top{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:flex-end;margin-bottom:18px}
+.m small{display:block;color:#b9d3c4;font-size:14px}
+.m b{display:block;font-size:clamp(40px,6vw,64px);line-height:1;font-weight:800}
+.m b.s{font-size:clamp(24px,3vw,32px)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-left:auto}
+button{font:600 16px Barlow,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;cursor:pointer}
+button:focus-visible{outline:3px solid var(--sl);outline-offset:2px}
+#go{background:#fff;color:#0b4a2d;border-color:#fff;min-width:120px}
+.seg{display:flex;flex-wrap:wrap;border:1px solid rgba(255,255,255,.35);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:0 12px}.seg button[aria-pressed=true]{background:rgba(255,255,255,.22)}
+.seg span{align-self:center;padding:0 10px;font-size:14px;color:#b9d3c4}
+</style>
+<section class="band stage">
+ <div class="wrap">
+  <h1>Kasino i lommen</h1>
+  <p class="h2">Sådan forsvinder 10.000 kr på et casino</p>
+  <p class="sub">Fem spillere starter samtidig med 10.000 kr hver og satser 100 kr pr. spil – på blackjack, roulette, spillemaskiner, sportsbetting og lootboxes. Ét spil hvert halve sekund, indtil pengene er væk.</p>
+  <div class="top">
+   <div class="m"><small>Antal spil</small><b class="num" id="cnt">0</b></div>
+   <div class="m"><small>Spillere med penge tilbage</small><b class="num s" id="left">5 af 5</b></div>
+   <div class="ctl">
+    <button id="go">Start</button>
+    <button id="rs">Nulstil</button>
+    <div class="seg" role="group" aria-label="Hastighed"><span>Fart</span>
+     <button data-s="1" aria-pressed="true">1× (0,5 s)</button><button data-s="10" aria-pressed="false">10×</button><button data-s="100" aria-pressed="false">100×</button><button data-s="500" aria-pressed="false">500×</button>
+    </div>
+   </div>
+  </div>
+
+<style>
+.lanes{display:grid;gap:14px;margin-bottom:26px}
+.lane{display:grid;grid-template-columns:200px minmax(0,1fr);gap:6px 18px;align-items:center;background:rgba(0,0,0,.16);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:12px 14px}
+.lane h3{margin:0;font:800 26px/1 "Barlow Condensed",sans-serif;display:flex;align-items:center;gap:8px}
+.lane h3 i{width:14px;height:14px;border-radius:50%;flex:none}
+.lane .rtp{font-size:14px;color:#b9d3c4;margin-top:4px}
+.bar{position:relative;height:56px;border-radius:12px;background:rgba(0,0,0,.32);box-shadow:inset 0 2px 6px rgba(0,0,0,.4);overflow:hidden}
+.fill{position:absolute;inset:0 auto 0 0;width:100%;border-radius:12px 0 0 12px;transition:width .3s ease}
+.bar .t{position:absolute;top:0;bottom:0;right:14px;display:flex;align-items:center;font:800 28px "Barlow Condensed",sans-serif;color:#10231a}
+.bar .t.out{right:auto;left:calc(100% + 12px);color:#fff}
+.lane .res{grid-column:2;font-size:15px;color:#cfe3d7;min-height:22px;display:flex;flex-wrap:wrap;gap:2px 10px}
+.res .d{font:700 17px "Barlow Condensed",sans-serif}.up{color:#9df0b8}.dn{color:#ffa79f}
+.lane.bust{border-color:rgba(255,106,95,.6)}
+.leg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:#cfe3d7;margin-bottom:4px}
+.leg i{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.leg i.ex{height:0;border-top:2px dashed #cfe3d7;background:none}
+.fig{min-height:clamp(260px,36vw,400px)}
+.fig text{font:13px Barlow,sans-serif;fill:#cfe3d7}
+@media(max-width:600px){.lane{grid-template-columns:minmax(0,1fr)}.lane .res{grid-column:1}.bar{height:48px}.bar .t{font-size:22px}.ctl{margin-left:0}}
+</style>
+  <div class="lanes" id="lanes"></div>
+  <div class="leg"><span><i style="background:var(--bj)"></i>Blackjack</span><span><i style="background:var(--ro)"></i>Roulette</span><span><i style="background:var(--sl)"></i>Spillemaskiner</span><span><i style="background:var(--sp)"></i>Sportsbetting</span><span><i style="background:var(--lb)"></i>Lootboxes</span><span><i class="ex"></i>Gennemsnitligt forløb</span><span>Vandret: antal spil · lodret: kr</span></div>
+  <div class="fig"><svg id="ch" role="img" aria-label="Graf over de fem spilleres pengebeløb efter hvert spil"></svg></div>
+ </div>
+</section>
+
+<style>
+.stats h2{font:800 clamp(26px,3.4vw,36px)/1.1 "Barlow Condensed",sans-serif;margin:0 0 8px}
+.ins{font-size:19px;max-width:66ch;margin:0 0 22px}
+table{width:100%;border-collapse:collapse;max-width:1100px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{font-size:14px;color:var(--mut);font-weight:600}
+td.num{font-size:19px;font-weight:700}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px;border:1px solid var(--mut)}
+.note{color:var(--mut);font-size:14px;max-width:80ch;margin-top:22px}
+.note p{margin:0 0 8px}
+</style>
+<section class="band stats">
+ <div class="wrap">
+  <h2>Hvor blev pengene af?</h2>
+  <p class="ins" id="ins">Gevinster bliver sat på spil igen, så udbyderen får sin lille andel af hver eneste indsats – igen og igen.</p>
+  <div class="scroll"><table class="stack">
+   <thead><tr><th>Spil</th><th>RTP</th><th>Antal spil</th><th>Sat på spil i alt</th><th>Penge tilbage</th><th>Tid ved bordet (anslået)</th></tr></thead>
+   <tbody id="tb"></tbody>
+  </table></div>
+  <div class="note">
+   <p><b>Simulation:</b> hvert spil trækkes tilfældigt, så hver kørsel giver et nyt forløb. De stiplede linjer viser, hvad man i gennemsnit taber.</p>
+   <p>RTP (tilbagebetaling til spilleren): blackjack 98,75 % med fast indsats og god basisstrategi. Roulette 97,3 % med ét nul, hvor han altid sætter på rød. Spillemaskiner 92 %. Sportsbetting 95 %: enkeltspil på fodbold med odds 1,50, 2,00 eller 4,00 og en typisk bookmakermargin på 5 % – kombinationsspil (flere kampe på én kupon) giver markant lavere RTP, fordi marginerne ganges sammen. Lootboxes ca. 50 %: modelleret som en våbenkasse i CS-stil, hvor genstandenes markedsværdi tælles som penge tilbage. I mange spil kan genstandene slet ikke sælges, og så er tilbagebetalingen i kroner reelt 0 %.</p>
+   <p>Tiden er anslået ud fra ca. 70 hænder blackjack, 40 roulettespins, 500 spins på spillemaskiner, 20 væddemål og 120 lootboxes i timen.</p>
+  </div>
+ </div>
+</section>
+
+<script>
+{
+const START=10000,BET=100;
+const fmt=n=>Math.round(n).toLocaleString('da-DK');
+const sgn=n=>(n>0?'+':n<0?'−':'')+fmt(Math.abs(n))+' kr';
+const RED=new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
+const BJ=[[.045,150,'Blackjack! Udbetaling 3:2'],[.395,100,'Vandt hånden'],[.085,0,'Uafgjort (push)'],[.475,-100,'Tabte hånden']];
+const LB=[[.7992,20,'Almindelig genstand'],[.1598,60,'Sjælden genstand'],[.032,250,'Meget sjælden genstand'],[.0064,1000,'Episk genstand'],[.0026,4000,'Legendarisk kniv!']];
+const SL=[[.0005,200,'Jackpot! 7 · 7 · 7'],[.002,50,'BAR · BAR · BAR'],[.005,20,'Tre klokker'],[.012,10,'Tre blommer'],[.03,5,'Tre citroner'],[.10,2,'To kirsebær'],[.15,1,'Et kirsebær – indsatsen tilbage']];
+const G=[
+ {n:'Blackjack',c:'var(--bj)',hex:'#ffffff',rtp:'98,75 %',ev:-1.25,rate:70,play(){const r=Math.random();let c=0;for(const o of BJ){c+=o[0];if(r<c)return{d:o[1],t:o[2]}}return{d:-100,t:'Tabte hånden'}}},
+ {n:'Roulette',c:'var(--ro)',hex:'#ff6a5f',rtp:'97,3 %',ev:-100/37,rate:40,play(){const x=Math.floor(Math.random()*37),red=RED.has(x);return{d:red?100:-100,t:`Kuglen landede på ${x} ${x===0?'grøn':red?'rød':'sort'}`}}},
+ {n:'Spillemaskiner',c:'var(--sl)',hex:'#ffc83d',rtp:'92 %',ev:-8,rate:500,play(){const r=Math.random();let c=0;for(const o of SL){c+=o[0];if(r<c)return{d:BET*o[1]-BET,t:o[2]+` (${o[1]}×)`}}return{d:-BET,t:'Ingen gevinst'}}},
+ {n:'Sportsbetting',c:'var(--sp)',hex:'#7cc8ff',rtp:'95 %',ev:-5,rate:20,play(){const o=[1.5,2,4][Math.floor(Math.random()*3)],w=Math.random()<.95/o,od=o.toLocaleString('da-DK',{minimumFractionDigits:2});return{d:w?BET*o-BET:-BET,t:`Odds ${od} – ${w?'vundet':'tabt'}`}}},
+ {n:'Lootboxes',c:'var(--lb)',hex:'#d59bff',rtp:'ca. 50 %',ev:-49.63,rate:120,play(){const r=Math.random();let c=0;for(const o of LB){c+=o[0];if(r<c)return{d:o[1]-BET,t:`${o[2]} (værdi ${o[1]} kr)`}}return{d:20-BET,t:'Almindelig genstand (værdi 20 kr)'}}}
+];
+const $=id=>document.getElementById(id);
+$('lanes').innerHTML=G.map((g,i)=>`<div class="lane" id="l${i}"><div><h3><i style="background:${g.c}"></i>${g.n}</h3><div class="rtp">RTP ${g.rtp}</div></div><div class="bar" role="meter" aria-label="${g.n}: penge tilbage" aria-valuemin="0" aria-valuemax="10000" id="b${i}"><div class="fill" id="f${i}" style="background:${g.c}"><div class="t num" id="t${i}">10.000 kr</div></div></div><div class="res" id="r${i}"></div></div>`).join('');
+const svg=$('ch');
+let S,run=false,spd=1,acc=0,lt=0;
+
+function reset(){run=false;S={n:0,p:G.map(()=>({bal:START,hist:[START],g:0,w:0,bust:0,last:null,peak:START})),done:false};render()}
+function step(){
+ if(S.done)return;
+ S.n++;
+ S.p.forEach((q,i)=>{
+  if(q.bust)return;
+  const r=G[i].play();q.bal+=r.d;q.g++;q.w+=BET;q.last=r;q.hist.push(q.bal);q.peak=Math.max(q.peak,q.bal);
+  if(q.bal<BET)q.bust=S.n;
+ });
+ S.done=S.p.every(q=>q.bust);
+}
+const tfmt=h=>{const m=Math.round(h*60);return m<60?`${m} min`:`${Math.floor(m/60)} t ${m%60} min`};
+
+function render(){
+ $('cnt').textContent=fmt(S.n);
+ const left=S.p.filter(q=>!q.bust).length;$('left').textContent=`${left} af ${G.length}`;
+ S.p.forEach((q,i)=>{
+  const pct=Math.max(0,Math.min(1,q.bal/START));
+  $('f'+i).style.width=(pct*100)+'%';
+  const t=$('t'+i);t.textContent=fmt(q.bal)+' kr';t.classList.toggle('out',pct<.35);
+  $('b'+i).setAttribute('aria-valuenow',Math.round(q.bal));
+  $('l'+i).classList.toggle('bust',!!q.bust);
+  const r=$('r'+i);r.innerHTML='';
+  if(q.bust){const b=document.createElement('b');b.textContent=`Pengene er væk efter ${fmt(q.bust)} spil`;r.append(b)}
+  else if(q.last){const a=document.createElement('span');a.textContent=q.last.t;const d=document.createElement('span');d.className='d '+(q.last.d>0?'up':q.last.d<0?'dn':'');d.textContent=q.last.d===0?'±0 kr':sgn(q.last.d);r.append(a,d)}
+ });
+ $('go').textContent=S.done?'Spil igen':run?'Pause':S.n?'Fortsæt':'Start';
+ table();draw();
+}
+function table(){
+ $('tb').innerHTML=S.p.map((q,i)=>{const g=G[i];return `<tr><td><span class="dot" style="background:${g.c}"></span>${g.n}</td><td class="num">${g.rtp}</td><td class="num">${fmt(q.g)}</td><td class="num">${fmt(q.w)} kr</td><td class="num">${fmt(q.bal)} kr</td><td class="num">${q.g?tfmt(q.g/g.rate):'–'}</td></tr>`}).join('');
+ const first=S.p.map((q,i)=>({q,i})).filter(o=>o.q.bust).sort((a,b)=>a.q.bust-b.q.bust)[0];
+ let s='Gevinster bliver sat på spil igen, så udbyderen får sin lille andel af hver eneste indsats – igen og igen.';
+ if(first){const q=first.q;s=`${G[first.i].n}-spilleren var flad først: efter ${fmt(q.bust)} spil havde han sat ${fmt(q.w)} kr på spil – ${(q.w/START).toLocaleString('da-DK',{maximumFractionDigits:1})} gange de 10.000 kr, han kom ind med. ${s}`}
+ else if(S.n){const w=S.p[0].w;s=`Hver spiller har nu sat ${fmt(w)} kr på spil – ${(w/START).toLocaleString('da-DK',{maximumFractionDigits:1})} gange de 10.000 kr, de kom ind med. ${s}`}
+ $('ins').textContent=s;
+}
+function draw(){
+ const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+ const sm=W<520,m={l:sm?40:58,r:12,t:14,b:30},n=S.n;
+ const xMax=Math.max(300,niceUp((n+1)*1.12)),yMax=Math.max(START,...S.p.map(q=>q.peak))*1.06;
+ const x=i=>m.l+(W-m.l-m.r)*i/xMax,y=v=>m.t+(H-m.t-m.b)*(1-v/yMax);
+ let s='';
+ const ys=yMax>30000?10000:2500;
+ for(let v=0;v<=yMax;v+=ys){s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,.13)"/><text x="${m.l-8}" y="${y(v)+4}" text-anchor="end">${sm?(v/1000)+'k':fmt(v)}</text>`}
+ const st=niceUp(xMax/(sm?4:7));
+ for(let i=0;i<=xMax;i+=st)s+=`<text x="${x(i)}" y="${H-m.b+20}" text-anchor="${x(i)>W-30?'end':'middle'}">${fmt(i)}</text>`;
+ G.forEach(g=>{const z=START/-g.ev,pts=[[0,START],[Math.min(z,xMax),START+g.ev*Math.min(z,xMax)]];if(z<xMax)pts.push([xMax,0]);s+=`<polyline fill="none" stroke="${g.hex}" stroke-opacity=".55" stroke-width="1.5" stroke-dasharray="5 5" points="${pts.map(p=>x(p[0])+','+y(p[1])).join(' ')}"/>`});
+ S.p.forEach((q,i)=>{const h=q.hist,L=h.length-1;if(!L)return;const k=Math.max(1,Math.ceil(L/1500));let d='';for(let j=0;j<=L;j+=k)d+=(j?'L':'M')+x(j).toFixed(1)+' '+y(h[j]).toFixed(1);if(L%k)d+='L'+x(L).toFixed(1)+' '+y(h[L]).toFixed(1);s+=`<path d="${d}" fill="none" style="stroke:${G[i].c}" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${x(L)}" cy="${y(h[L])}" r="5" style="fill:${G[i].c}" stroke="#0b4a2d" stroke-width="2"/>`});
+ svg.innerHTML=s;
+}
+function niceUp(v){const p=10**Math.floor(Math.log10(v));for(const f of [1,2,2.5,5,10])if(f*p>=v)return f*p;return 10*p}
+function tick(t){
+ if(!run)return;
+ const dt=lt?Math.min(t-lt,1000):0;lt=t;acc+=dt;
+ const per=500/spd;let k=0;
+ while(acc>=per&&!S.done&&k<2000){step();acc-=per;k++}
+ if(S.done)run=false;
+ if(k||!run)render();
+ if(run)requestAnimationFrame(tick);
+}
+function start(){if(S.done)reset();run=true;lt=0;acc=500/spd;render();requestAnimationFrame(tick)}
+$('go').addEventListener('click',()=>{if(run){run=false;render()}else start()});
+$('rs').addEventListener('click',reset);
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{spd=+b.dataset.s;document.querySelectorAll('.seg button').forEach(o=>o.setAttribute('aria-pressed',o===b))}));
+const ro=new ResizeObserver(draw);ro.observe(svg);
+reset();
+}
+</script>
+</body>
+</html>
